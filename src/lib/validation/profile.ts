@@ -118,6 +118,7 @@ export const personalRequiredSchema = personalDraftSchema.superRefine((v, ctx) =
   need("firstName", "Enter your first name.");
   need("surname", "Enter your surname.");
   need("dateOfBirth", "Enter your date of birth.");
+  need("gender", "Select your gender.");
   need("nationality", "Select your nationality.");
   need("country", "Select the country where you live.");
   const inMozambique = (v.country ?? "MZ") === "MZ";

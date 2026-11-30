@@ -125,6 +125,7 @@ test.describe("student journey", () => {
     await logIn(page, student);
     await page.goto("/onboarding/personal");
     await expect(page.getByLabel("First name")).toBeVisible();
+    await expect(page.getByLabel("Gender")).toBeVisible();
     await expect(page.getByLabel("Middle name")).toHaveCount(0);
     await expect(page.getByLabel("Short summary")).toHaveCount(0);
 

@@ -110,9 +110,14 @@ export function PersonalForm({
 
         <DateOfBirthField className={embedded ? "sm:col-span-2" : undefined} value={values.dateOfBirth} error={errors.dateOfBirth} onChange={(iso) => set("dateOfBirth", iso)} />
         {countrySelect("nationality", "Nationality")}
-        {embedded && (
-        <Field id="gender" label="Gender" hint="Optional" error={errors.gender}>
-          <Select id="gender" value={values.gender ?? ""} onChange={(e) => set("gender", e.target.value)} aria-describedby="gender-hint">
+        <Field id="gender" label="Gender" required error={errors.gender}>
+          <Select
+            id="gender"
+            value={values.gender ?? ""}
+            onChange={(e) => set("gender", e.target.value)}
+            aria-invalid={errors.gender ? true : undefined}
+            aria-describedby={describedBy("gender", { error: errors.gender })}
+          >
             <option value="">{t("Select")}</option>
             {GENDER_OPTIONS.map((g) => (
               <option key={g.value} value={g.value}>{t(g.label)}</option>
@@ -122,7 +127,6 @@ export function PersonalForm({
             )}
           </Select>
         </Field>
-        )}
       </div>
 
       <h2 className="mb-5 mt-10 text-xl"><T>{"Where you live"}</T></h2>
