@@ -42,7 +42,7 @@ export default async function CoursePage({ params }: PageProps<"/dashboard/learn
 
       <header>
         <h1 className="text-[clamp(24px,3vw,32px)] tracking-[-0.03em]">{outline.title}</h1>
-        {outline.summary && <p className="mt-2 max-w-2xl text-[15px] text-ink-muted">{outline.summary}</p>}
+        {outline.summary && <p className="mt-2 max-w-2xl whitespace-pre-line text-[15px] text-ink-muted">{outline.summary}</p>}
         <p className="mt-3 text-sm text-ink-muted">
           {[
             t("{n} modules", { n: outline.modules.length }),
@@ -89,7 +89,7 @@ export default async function CoursePage({ params }: PageProps<"/dashboard/learn
                 </div>
                 {mDone ? <Badge tone="success">{"Completed"}</Badge> : !m.open && outline.can_enter ? <Badge tone="warning">{"Locked"}</Badge> : null}
               </div>
-              {m.objective && <p className="mt-1 text-[15px] text-ink-muted">{m.objective}</p>}
+              {m.objective && <p className="mt-1 whitespace-pre-line text-[15px] text-ink-muted">{m.objective}</p>}
               <ul className="mt-4 divide-y divide-line border-t border-line">
                 {m.lessons.map((l) => {
                   const canOpen = (outline.can_enter && m.open) || l.is_preview;
