@@ -17,9 +17,10 @@ type CountryOption = { code: string; name: string };
 const GENDER_OPTIONS = [
   { value: "female", label: "Female" },
   { value: "male", label: "Male" },
-  { value: "other", label: "Other" },
-  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ];
+
+/** Values no longer offered; shown only to students who chose them before, until they change it. */
+const LEGACY_GENDER_LABELS: Record<string, string> = { other: "Other", prefer_not_to_say: "Prefer not to say" };
 
 export function PersonalForm({
   initial,
@@ -41,12 +42,16 @@ export function PersonalForm({
   const [fields, setFields] = useState<FieldErrors>({});
   const autosave = useAutosave((v: Values) => savePersonal(v, "draft"));
 
-  const set = (key: string, value: string) => {
-    const next = { ...values, [key]: value };
+  const set = (key: string, value: string) => setMany({ [key]: value });
+
+  const setMany = (changes: Values) => {
+    const next = { ...values, ...changes };
+    const key = Object.keys(changes)[0];
+    const value = changes[key];
     // A district belongs to one province: choosing another province clears it.
     if (key === "provinceId" && value !== values.provinceId) next.districtId = "";
     setValues(next);
-    setFields((f) => ({ ...f, [key]: undefined }));
+    setFields((f) => ({ ...f, ...Object.fromEntries(Object.keys(changes).map((k) => [k, undefined])) }));
     autosave.schedule(next);
   };
 
@@ -91,7 +96,8 @@ export function PersonalForm({
     </Field>
   );
 
-  const inMozambique = (values.country || "MZ") === "MZ";
+  // Most students live in Mozambique, so the country is only asked of those who say they live abroad.
+  const inMozambique = values.country === "MZ";
   const provinceDistricts = districts.filter((d) => String(d.provinceId) === values.provinceId);
 
   return (
@@ -104,21 +110,28 @@ export function PersonalForm({
 
         <DateOfBirthField className={embedded ? "sm:col-span-2" : undefined} value={values.dateOfBirth} error={errors.dateOfBirth} onChange={(iso) => set("dateOfBirth", iso)} />
         {countrySelect("nationality", "Nationality")}
-        {embedded && (
-        <Field id="gender" label="Gender" hint="Optional" error={errors.gender}>
-          <Select id="gender" value={values.gender ?? ""} onChange={(e) => set("gender", e.target.value)} aria-describedby="gender-hint">
+        <Field id="gender" label="Gender" required error={errors.gender}>
+          <Select
+            id="gender"
+            value={values.gender ?? ""}
+            onChange={(e) => set("gender", e.target.value)}
+            aria-invalid={errors.gender ? true : undefined}
+            aria-describedby={describedBy("gender", { error: errors.gender })}
+          >
             <option value="">{t("Select")}</option>
             {GENDER_OPTIONS.map((g) => (
               <option key={g.value} value={g.value}>{t(g.label)}</option>
             ))}
+            {LEGACY_GENDER_LABELS[values.gender ?? ""] && (
+              <option value={values.gender}>{t(LEGACY_GENDER_LABELS[values.gender ?? ""])}</option>
+            )}
           </Select>
         </Field>
-        )}
       </div>
 
       <h2 className="mb-5 mt-10 text-xl"><T>{"Where you live"}</T></h2>
-      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-3">
-        {countrySelect("country", "Country")}
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+        {!inMozambique && countrySelect("country", "Country")}
         {inMozambique && (
           <Field id="provinceId" label="Province" required error={errors.provinceId}>
             <Select
@@ -156,6 +169,17 @@ export function PersonalForm({
         {(!inMozambique || values.districtId === "other") &&
           text("city", "City or town", { required: true, autoComplete: "address-level2" })}
       </div>
+      <button
+        type="button"
+        className="mt-3 text-sm font-semibold text-indigo hover:underline"
+        onClick={() =>
+          inMozambique
+            ? setMany({ country: "", provinceId: "", districtId: "", city: "" })
+            : setMany({ country: "MZ", city: "" })
+        }
+      >
+        <T>{inMozambique ? "I live outside Mozambique" : "I live in Mozambique"}</T>
+      </button>
 
       <h2 className="mb-2 mt-10 text-xl"><T>{"How you introduce yourself"}</T></h2>
       <p className="mb-5 max-w-2xl text-[15px] text-ink-muted">

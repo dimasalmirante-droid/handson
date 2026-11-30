@@ -35,7 +35,7 @@ describe("phone numbers", () => {
 
 describe("personal information", () => {
   const complete = {
-    firstName: "Amina", middleName: "", surname: "Macuácua", dateOfBirth: "2003-05-14", gender: "",
+    firstName: "Amina", middleName: "", surname: "Macuácua", dateOfBirth: "2003-05-14", gender: "female",
     nationality: "MZ", country: "MZ", provinceId: "1", city: "Maputo", phoneDial: "+258", phoneNumber: "84 123 4567",
     linkedinUrl: "linkedin.com/in/amina", headline: "Finalista de Contabilidade à procura de estágio",
   };
@@ -54,8 +54,15 @@ describe("personal information", () => {
     expect(r.success).toBe(false);
     if (!r.success) {
       const paths = r.error.issues.map((i) => i.path[0]);
-      expect(paths).toEqual(expect.arrayContaining(["surname", "dateOfBirth", "nationality", "provinceId", "districtId", "phoneNumber", "headline"]));
+      expect(paths).toEqual(expect.arrayContaining(["surname", "dateOfBirth", "gender", "nationality", "provinceId", "districtId", "phoneNumber", "headline"]));
     }
+  });
+
+  it("gender is required to continue; earlier values remain valid", () => {
+    expect(personalRequiredSchema.safeParse({ ...complete, gender: "" }).success).toBe(false);
+    expect(personalRequiredSchema.safeParse({ ...complete, gender: "male" }).success).toBe(true);
+    expect(personalRequiredSchema.safeParse({ ...complete, gender: "prefer_not_to_say" }).success).toBe(true);
+    expect(personalDraftSchema.safeParse({ gender: "unknown" }).success).toBe(false);
   });
 
   it("normalises phone and LinkedIn on a complete form", () => {
