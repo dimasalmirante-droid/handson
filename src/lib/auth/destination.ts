@@ -77,7 +77,9 @@ export function workspaceKeyForPath(pathname: string): string | null {
 /**
  * Where to send the person after sign-in (or when they open the site root).
  * Order: suspended → sign-out; a safe `next`; their remembered workspace if
- * still valid; Handson admin; their only workspace; otherwise the chooser.
+ * still valid; Handson admin; their student profile (Handson is student-first,
+ * so people who also belong to a company switch from the account menu and that
+ * choice is remembered); their only workspace; otherwise the chooser.
  */
 export function decideDestination(c: Contexts, opts: { next?: string | null; remembered?: string | null } = {}): string {
   if (c.account_status !== "active") return "/auth/signout?reason=suspended";
@@ -90,6 +92,8 @@ export function decideDestination(c: Contexts, opts: { next?: string | null; rem
 
   const admin = workspaces.find((w) => w.kind === "admin");
   if (admin) return admin.href;
+  const student = workspaces.find((w) => w.kind === "student");
+  if (student) return student.href;
   if (workspaces.length === 1) return workspaces[0].href;
   return "/workspaces";
 }
