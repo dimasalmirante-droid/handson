@@ -28,7 +28,7 @@ export default async function PersonalStep({ searchParams }: PageProps<"/onboard
     surname: profile?.surname ?? "",
     dateOfBirth: profile?.date_of_birth ?? "",
     gender: profile?.gender ?? "",
-    nationality: profile?.nationality_code ?? "",
+    nationality: profile?.nationality_code ?? "MZ",
     country: profile?.country_code ?? "MZ",
     provinceId: profile?.province_id ? String(profile.province_id) : "",
     districtId: profile?.district_id ? String(profile.district_id) : profile?.city && (profile?.country_code ?? "MZ") === "MZ" ? "other" : "",
