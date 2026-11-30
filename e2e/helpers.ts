@@ -36,6 +36,9 @@ export async function acceptLegalIfAsked(page: Page) {
 }
 
 export async function logOut(page: Page) {
+  // Signed-in student and employer pages keep sign-out inside the account menu.
+  const accountMenu = page.getByRole("button", { name: "Account menu" });
+  if (await accountMenu.count()) await accountMenu.click();
   await page.getByRole("button", { name: "Sign out" }).first().click();
   await expect(page).toHaveURL(/\/login/);
 }
