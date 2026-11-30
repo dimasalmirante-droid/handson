@@ -36,9 +36,17 @@ describe("decideDestination", () => {
     expect(decideDestination(ctx({ companies: [company(CO1)] }))).toBe(`/employer/${CO1}`);
   });
 
-  it("people with several workspaces (and no admin role) choose", () => {
-    expect(decideDestination(ctx({ student: student(), companies: [company(CO1)] }))).toBe("/workspaces");
+  it("people with a student profile and companies (no admin role, nothing remembered) open the student profile", () => {
+    expect(decideDestination(ctx({ student: student(), companies: [company(CO1)] }))).toBe("/dashboard");
+    expect(decideDestination(ctx({ student: student(false), companies: [company(CO1), company(CO2)] }))).toBe("/onboarding");
+  });
+
+  it("people with several companies and no student profile choose", () => {
     expect(decideDestination(ctx({ companies: [company(CO1), company(CO2)] }))).toBe("/workspaces");
+  });
+
+  it("a remembered company still wins over the student profile", () => {
+    expect(decideDestination(ctx({ student: student(), companies: [company(CO1)] }), { remembered: `company:${CO1}` })).toBe(`/employer/${CO1}`);
   });
 
   it("people with no workspace go to the chooser, where they can create a student profile", () => {

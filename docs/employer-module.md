@@ -38,9 +38,9 @@ Design record for the employer module. **Step 1 (foundation), Step 2.1 (the admi
 - One sign-in account (Supabase Auth) can hold several roles: a student profile, a Handson administrator role, and membership of one or more companies. There are never duplicate accounts.
 - `public.accounts` holds one record per account and is the authority for **account status**. Suspending an account blocks every workspace it has.
 - **Company status** (`onboarding`, `active`, `suspended`) affects only that company. Onboarding and active companies are usable; suspension blocks its members' access and changes.
-- `my_contexts()` returns the caller's workspaces. After sign-in, `/start` sends people to the correct workspace or chooser.
+- `my_contexts()` returns the caller's workspaces. After sign-in, `/start` sends people, in order, to: a safe `next` path, their remembered workspace, Handson admin, their student profile, their only workspace, otherwise the chooser (`/workspaces`).
 - `/workspaces` lists workspaces and pending invitations. A Company Administrator is not prompted to create a student profile during employer onboarding.
-- The workspace switcher appears only for people with more than one workspace. The remembered choice is re-checked against the database on every use.
+- The workspace switcher lives in the account menu (avatar) and appears only for people with more than one workspace. The remembered choice is re-checked against the database on every use.
 - Guards: `requireUser()`, `requireStudent()`, `requireAdmin()`, and `requireCompanyRole()`.
 
 ## Sign-up and student profiles

@@ -1,44 +1,53 @@
 import { Suspense, type ReactNode } from "react";
-import { signOutAction } from "@/app/(auth)/actions";
 import { Wordmark } from "@/components/brand/wordmark";
-import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
-import { Button } from "@/components/ui/button";
-import type { Workspace } from "@/lib/auth/destination";
-import { T } from "@/i18n/client";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import type { Workspace } from "@/lib/auth/destination";
+import { displayName, initials } from "@/lib/initials";
 
-/** Header for signed-in pages: wordmark, workspace switcher (when there is more than one), account email and sign-out. */
+/**
+ * Header for signed-in pages: wordmark, language switch and the account menu
+ * (name, email, profile, workspace switching when there is more than one, sign-out).
+ */
 export function AppShell({
   email,
   children,
   home = "/dashboard",
   workspaces = [],
   current,
+  name,
+  photoUrl,
+  profileHref,
 }: {
   email: string;
   children: ReactNode;
   home?: string;
   workspaces?: Workspace[];
   current?: string | null;
+  /** First name and surname when known; used for the avatar initials and the menu. */
+  name?: { first?: string | null; last?: string | null } | null;
+  photoUrl?: string | null;
+  /** Shown as "My profile" in the menu when set. */
+  profileHref?: string;
 }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Wordmark href={home} />
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
             <Suspense>
               <LanguageSwitcher className="hidden sm:flex" />
             </Suspense>
-            <WorkspaceSwitcher workspaces={workspaces} current={current} />
-            <span className="hidden max-w-[240px] truncate text-sm text-ink-muted sm:inline" title={email}>
-              {email}
-            </span>
-            <form action={signOutAction}>
-              <Button type="submit" variant="secondary" size="sm">
-                <T>Sign out</T>
-              </Button>
-            </form>
+            <AccountMenu
+              email={email}
+              name={displayName(name)}
+              initials={initials(name, email)}
+              photoUrl={photoUrl}
+              profileHref={profileHref}
+              workspaces={workspaces}
+              current={current}
+            />
           </div>
         </div>
       </header>
