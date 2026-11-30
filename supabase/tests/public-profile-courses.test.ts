@@ -40,7 +40,7 @@ describe("completed courses on the public profile", () => {
     const { rows } = await as<{ p: Public }>(db, null, "select public.public_profile('lina-cossa') p");
     expect(rows[0].p.courses).toHaveLength(1);
     expect(rows[0].p.courses![0]).toMatchObject({
-      title: "Preparação para o Trabalho (piloto)",
+      title: "Preparação para o Trabalho",
       badge_name: "Preparação para o Trabalho · Módulo 1",
     });
   });
