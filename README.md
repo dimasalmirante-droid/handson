@@ -9,7 +9,7 @@ Student-first early-career talent platform for Mozambique. This repository conta
 | 1 | Foundation and design system | Done |
 | 2 | Authentication (Google, email/password) | Done |
 | 3 | Database, Row Level Security | Done |
-| 4 | Six-step student onboarding | Done |
+| 4 | Six-step student onboarding, with an optional CV start (`/onboarding/cv`) that reads PDF/DOCX CVs on the server and suggests name, phone, LinkedIn, institution and skills for the student to confirm | Done |
 | 5 | Student dashboard | Done |
 | 6 | Document management | Done |
 | 7 | Admin portal | Done |

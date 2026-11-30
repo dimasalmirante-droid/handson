@@ -15,6 +15,15 @@ test.describe("student journey", () => {
     await expect(page).toHaveURL(/\/(onboarding|dashboard)/);
   });
 
+  test("the CV start offers both paths and can be skipped", async ({ page }) => {
+    await logIn(page, student);
+    await page.goto("/onboarding/cv");
+    await expect(page.getByRole("heading", { name: "Start with your CV" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Upload CV" })).toBeVisible();
+    await page.getByRole("link", { name: "Start without a CV" }).click();
+    await expect(page).toHaveURL(/\/onboarding\/personal/);
+  });
+
   test("personal details autosave and persist across sessions", async ({ page }) => {
     await logIn(page, student);
     await page.goto("/onboarding/personal");

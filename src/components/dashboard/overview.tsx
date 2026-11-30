@@ -48,7 +48,10 @@ export function Overview({ profile, photoUrl, completion, education, documents, 
     <div className="flex max-w-3xl flex-col gap-5">
       {notice === "onboarding-complete" && (
         <Alert tone="success" title="Your profile is set up">
-          <T>{"You can keep improving it at any time. It stays private until you choose to share it."}</T>
+          <T>{"You can keep improving it at any time. It stays private until you choose to share it."}</T>{" "}
+          <Link href="/dashboard/cv" className="font-semibold underline">
+            <T>{"Download your Handson CV"}</T>
+          </Link>
         </Alert>
       )}
       {notice === "password-updated" && <Alert tone="success"><T>{"Your password has been updated."}</T></Alert>}

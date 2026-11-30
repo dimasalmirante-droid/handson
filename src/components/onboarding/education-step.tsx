@@ -40,14 +40,20 @@ export function EducationStep({
   records,
   catalogues,
   embedded = false,
+  suggested,
 }: {
   embedded?: boolean;
+  /** Institution read from the student's CV, used to start the first entry. */
+  suggested?: { institutionId: string; institutionType: string } | null;
   userId: string;
   records: EducationRecord[];
   catalogues: Pick<Catalogues, "institutions" | "qualificationTypes" | "fieldsOfStudy">;
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<Values | null>(null);
+  const fromCv = records.length === 0 && !!suggested;
+  const [editing, setEditing] = useState<Values | null>(
+    fromCv && suggested ? { ...EMPTY, institutionId: suggested.institutionId, institutionType: suggested.institutionType } : null,
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
   const t = useT();
@@ -104,6 +110,11 @@ export function EducationStep({
         </ul>
       )}
 
+      {editing && fromCv && !editing.id && editing.institutionId === suggested?.institutionId && (
+        <Alert tone="info" className="mb-4">
+          <T>{"We started this entry with the institution from your CV. Confirm it and add your course and dates."}</T>
+        </Alert>
+      )}
       {editing ? (
         <EducationForm
           key={editing.id || "new"}
