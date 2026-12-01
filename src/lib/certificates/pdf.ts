@@ -105,7 +105,7 @@ export async function renderCertificatePdf(data: CertificateData): Promise<Uint8
   centred(page, "Certifica-se que", H - 222, regular, 14, MUTED);
   const name = sanitise(data.recipientName, bold);
   centred(page, name, H - 268, bold, fit(name, bold, 38, W - 200, 20));
-  centred(page, "concluiu com aproveitamento o curso", H - 304, regular, 14, MUTED);
+  centred(page, "concluiu o curso", H - 304, regular, 14, MUTED);
   const course = sanitise(data.courseTitle, bold);
   centred(page, course, H - 338, bold, fit(course, bold, 24, W - 220, 14));
   if (data.courseDetail) {
