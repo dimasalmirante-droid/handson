@@ -73,7 +73,7 @@ describe("pilot course", () => {
     const { rows } = await as<{ badge_name: string; completed: boolean }>(
       db, tester, "select badge_name, completed_at is not null completed from public.course_catalogue()",
     );
-    expect(rows).toEqual([{ badge_name: "Preparação para o Trabalho", completed: true }]);
+    expect(rows).toEqual([{ badge_name: "Passaporte Profissional", completed: true }]);
   });
 
   it("does not let another student into the course with someone else's progress", async () => {

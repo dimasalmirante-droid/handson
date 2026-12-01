@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { requireStudent } from "@/lib/auth/session";
 import { getCatalogue, getOutline } from "@/lib/data/learning";
 import { getProfile } from "@/lib/data/student";
@@ -33,6 +33,8 @@ export default async function CourseCompletedPage({ params }: PageProps<"/dashbo
 
   const isPublic = Boolean(profile?.public_profile_enabled && profile.public_slug);
   const showsCourses = isPublic && Boolean(profile?.public_sections.includes("courses"));
+
+  const certificateHref = `${base}/certificate`;
 
   const places: { label: string; status: string; href: string; action: string }[] = [
     { label: t("Your profile"), status: t("Added"), href: "/dashboard/profile", action: t("View profile") },
@@ -80,6 +82,20 @@ export default async function CourseCompletedPage({ params }: PageProps<"/dashbo
             <dd className="mt-1 font-semibold">{score !== null ? `${score}%` : "–"}</dd>
           </div>
         </dl>
+      </section>
+
+      <section aria-labelledby="certificate-title" className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-line bg-surface-raised p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <h2 id="certificate-title" className="text-xl"><T>{"Your certificate"}</T></h2>
+          <p className="mt-1 max-w-md text-[15px] text-ink-muted">
+            <T>{"A certificate of completion signed by Handson, with a number and a QR code that employers can use to check it."}</T>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {/* Plain links: the certificate is a PDF from a route handler, not a page. */}
+          <a href={`${certificateHref}?download=1`} className={buttonClasses({})}><T>{"Download certificate"}</T></a>
+          <a href={certificateHref} target="_blank" rel="noopener" className={buttonClasses({ variant: "secondary" })}><T>{"Open"}</T></a>
+        </div>
       </section>
 
       <section aria-labelledby="where-title" className="rounded-[var(--radius-lg)] border border-line bg-surface-raised p-5 sm:p-6">

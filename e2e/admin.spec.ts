@@ -16,7 +16,7 @@ test.describe("admin journey", () => {
     await page.goto("/admin/learning");
     await expect(page.getByRole("heading", { name: "Learning", level: 1 })).toBeVisible();
     // Matches the course before and after the wording migration (20261130000100).
-    const pilot = page.getByRole("link", { name: /^Preparação para o Trabalho( \(piloto\))?$/ });
+    const pilot = page.getByRole("link", { name: /^(Preparação para o Trabalho( \(piloto\))?|Passaporte Profissional)$/ });
     await expect(pilot).toBeVisible();
     await pilot.click();
     await expect(page).toHaveURL(/\/admin\/learning\/[0-9a-f-]{36}/);
@@ -27,7 +27,7 @@ test.describe("admin journey", () => {
   test("course editor opens the pilot and suggests an address for a new course", async ({ page }) => {
     await logIn(page, admin);
     await page.goto("/admin/learning");
-    await page.getByRole("link", { name: /^Edit Preparação para o Trabalho( \(piloto\))?$/ }).click();
+    await page.getByRole("link", { name: /^Edit (Preparação para o Trabalho( \(piloto\))?|Passaporte Profissional)$/ }).click();
     await expect(page).toHaveURL(/\/admin\/learning\/[0-9a-f-]{36}\/edit$/);
     await expect(page.getByRole("heading", { name: "Modules and lessons" })).toBeVisible();
     await expect(page.getByLabel("Address")).toHaveValue("preparacao-para-o-trabalho-piloto");

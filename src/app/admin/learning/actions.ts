@@ -488,3 +488,20 @@ export async function revokeAccess(accessId: string, courseId: string): Promise<
   refresh(courseId);
   return { ok: true, message: "Access removed." };
 }
+
+const CERT_CODE = /^HS-\d{4}-\d{6}$/;
+
+/** Revoke a certificate of completion (admin role). The public verification page then shows it as revoked. */
+export async function revokeCertificate(courseId: string, code: string, fd: FormData): Promise<void> {
+  await requireAdmin("admin");
+  const reason = str(fd, "reason").trim();
+  if (!isUuid(courseId) || !CERT_CODE.test(code) || reason.length < 3 || reason.length > 500) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_revoke_course_certificate", { p_code: code, p_reason: reason });
+  if (error) {
+    console.error("admin_revoke_course_certificate failed", error.code, error.message);
+    return;
+  }
+  await audit(supabase, "certificate.revoke", "course_certificates", code, { course_id: courseId, reason });
+  refresh(courseId);
+}
