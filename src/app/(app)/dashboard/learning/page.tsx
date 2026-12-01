@@ -53,7 +53,7 @@ export default async function LearningPage() {
                     </div>
                     {status(c)}
                   </div>
-                  {c.summary && <p className="mt-2 text-[15px] text-ink-muted">{c.summary}</p>}
+                  {c.summary && <p className="mt-2 whitespace-pre-line text-[15px] text-ink-muted">{c.summary}</p>}
                   {c.lessons_total > 0 && c.can_enter && !c.completed_at && (
                     <div className="mt-4">
                       <div className="h-1.5 overflow-hidden rounded-full bg-indigo-soft" aria-hidden>

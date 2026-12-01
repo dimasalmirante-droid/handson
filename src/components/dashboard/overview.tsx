@@ -194,7 +194,7 @@ function LearningCard({ course }: { course: CatalogueCourse }) {
     <section aria-labelledby="learning-next" className="rounded-[var(--radius-lg)] bg-ink p-5 text-white sm:p-6">
       <p className="text-sm font-semibold text-lime"><T>{started ? "Continue learning" : "Recommended course"}</T></p>
       <h2 id="learning-next" className="mt-2 text-xl text-white">{course.title}</h2>
-      {course.summary && !started && <p className="mt-1 max-w-xl text-[15px] text-white/75">{course.summary}</p>}
+      {course.summary && !started && <p className="mt-1 max-w-xl whitespace-pre-line text-[15px] text-white/75">{course.summary}</p>}
       {started && (
         <div className="mt-3 max-w-sm">
           <div className="h-1.5 overflow-hidden rounded-full bg-white/20" aria-hidden>
