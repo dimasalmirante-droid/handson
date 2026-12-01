@@ -2,7 +2,14 @@ import type { CourseOutline } from "@/lib/learning/model";
 
 export const CERTIFICATE_CODE = /^HS-\d{4}-\d{6}$/;
 
-export type IssuedCertificate = { code: string; recipient_name: string; course_title: string; issued_at: string; revoked: boolean };
+export type IssuedCertificate = {
+  code: string;
+  recipient_name: string;
+  course_title: string;
+  course_description: string | null;
+  issued_at: string;
+  revoked: boolean;
+};
 
 export type CertificateCheck = { code: string; recipient_name: string; course_title: string; issued_at: string; status: "valid" | "revoked" };
 

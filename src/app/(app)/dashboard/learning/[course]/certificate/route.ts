@@ -40,7 +40,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/dashb
     code: cert.code,
     recipientName: cert.recipient_name,
     courseTitle: cert.course_title,
-    courseDetail: courseDetail(outline),
+    courseDetail: cert.course_description ?? courseDetail(outline),
     issuedAt: new Date(cert.issued_at),
     verifyUrl: verifyUrl.toString(),
     verifyLabel: `${verifyUrl.host}/certificados`,

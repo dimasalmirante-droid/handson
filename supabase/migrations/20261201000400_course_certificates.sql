@@ -94,6 +94,8 @@ begin
     'code', cert.code,
     'recipient_name', cert.recipient_name,
     'course_title', cert.course_title,
+    -- Read through to_jsonb: the column is added by 20261201000500.
+    'course_description', (select to_jsonb(c) ->> 'certificate_description' from public.courses c where c.id = p_course),
     'issued_at', cert.issued_at,
     'revoked', cert.revoked_at is not null
   );

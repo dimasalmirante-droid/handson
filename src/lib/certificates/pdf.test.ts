@@ -7,7 +7,8 @@ const sample = {
   code: "HS-2026-000123",
   recipientName: "Amina José Macuácua",
   courseTitle: "Passaporte Profissional",
-  courseDetail: "6 módulos · cerca de 4 horas · inclui Inteligência Artificial no Contexto Profissional",
+  courseDetail:
+    "Programa de preparação para o mercado de trabalho, com seis módulos sobre autoconhecimento profissional, utilização responsável da inteligência artificial, elaboração do CV, candidatura, entrevista e integração no local de trabalho.",
   issuedAt: new Date("2026-12-01T20:30:00Z"),
   verifyUrl: "https://app.handson.cloud/certificados/HS-2026-000123",
   verifyLabel: "app.handson.cloud/certificados",

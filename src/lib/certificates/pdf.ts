@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import QRCode from "qrcode";
-import { sanitise } from "@/lib/cv/pdf";
+import { sanitise, wrap } from "@/lib/cv/pdf";
 import { SIGNATORY, SIGNATURE_PNG_BASE64 } from "./signature";
 
 /**
@@ -13,7 +13,7 @@ export type CertificateData = {
   code: string;
   recipientName: string;
   courseTitle: string;
-  /** Second line under the course title, e.g. "6 módulos · cerca de 4 horas". */
+  /** Short paragraph under the course title (up to three lines), or a line such as "6 módulos · cerca de 4 horas". */
   courseDetail: string | null;
   issuedAt: Date;
   /** Full verification URL, encoded in the QR code. */
@@ -108,7 +108,10 @@ export async function renderCertificatePdf(data: CertificateData): Promise<Uint8
   centred(page, "concluiu com aproveitamento o curso", H - 304, regular, 14, MUTED);
   const course = sanitise(data.courseTitle, bold);
   centred(page, course, H - 338, bold, fit(course, bold, 24, W - 220, 14));
-  if (data.courseDetail) centred(page, data.courseDetail, H - 362, regular, 11.5, MUTED);
+  if (data.courseDetail) {
+    const lines = wrap(sanitise(data.courseDetail, regular), regular, 11.5, 520).slice(0, 3);
+    lines.forEach((l, i) => centred(page, l, H - 364 - i * 16, regular, 11.5, MUTED));
+  }
 
   // Footer: signature (left), place and date (centre), QR (right).
   const sigWidth = 150;

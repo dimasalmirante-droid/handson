@@ -14,7 +14,7 @@ let delcio: string;
 let reviewer: string;
 let admin: string;
 
-type Issued = { code: string; recipient_name: string; course_title: string; issued_at: string; revoked: boolean };
+type Issued = { code: string; recipient_name: string; course_title: string; course_description: string | null; issued_at: string; revoked: boolean };
 
 async function finishModule1(student: string) {
   await as(db, student, "select public.redeem_course_voucher('PILOTO-HANDSON')");
@@ -52,6 +52,7 @@ describe("course certificates", () => {
     expect(first.rows[0].r).toMatchObject({
       recipient_name: "Amina José Macuácua",
       course_title: "Passaporte Profissional",
+      course_description: expect.stringContaining("Programa de preparação para o mercado de trabalho"),
       revoked: false,
     });
     expect(first.rows[0].r.code).toMatch(/^HS-\d{4}-\d{6}$/);
