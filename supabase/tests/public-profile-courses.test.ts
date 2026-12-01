@@ -5,6 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, createDb, signUp } from "./harness";
+import { completeModule2 } from "./lms-course-fixture";
 
 const READING = "a1f0c0de-0000-4000-8000-000000000201";
 const EXERCISE = "a1f0c0de-0000-4000-8000-000000000202";
@@ -22,6 +23,7 @@ beforeAll(async () => {
   await as(db, lina, "select public.complete_lesson($1)", [READING]);
   await as(db, lina, "select public.complete_lesson($1)", [EXERCISE]);
   await as(db, lina, "select public.submit_quiz($1, $2::smallint[])", [QUIZ, [1, 2, 3, 0, 3, 0, 2, 3]]);
+  await completeModule2(db, lina);
 }, 60_000);
 
 afterAll(async () => {
@@ -41,7 +43,7 @@ describe("completed courses on the public profile", () => {
     expect(rows[0].p.courses).toHaveLength(1);
     expect(rows[0].p.courses![0]).toMatchObject({
       title: "Preparação para o Trabalho",
-      badge_name: "Preparação para o Trabalho · Módulo 1",
+      badge_name: "Preparação para o Trabalho",
     });
   });
 

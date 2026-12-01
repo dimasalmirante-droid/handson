@@ -5,6 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, createDb, expectDenied, makeAdmin, signUp } from "./harness";
+import { completeModule2 } from "./lms-course-fixture";
 
 const COURSE = "a1f0c0de-0000-4000-8000-000000000001";
 const READING = "a1f0c0de-0000-4000-8000-000000000201";
@@ -37,6 +38,7 @@ beforeAll(async () => {
   // Ana: fails once (questions 1 and 2 wrong), then passes.
   await as(db, ana, "select public.submit_quiz($1, $2::smallint[])", [QUIZ, [0, 0, ...RIGHT.slice(2)]]);
   await as(db, ana, "select public.submit_quiz($1, $2::smallint[])", [QUIZ, RIGHT]);
+  await completeModule2(db, ana);
 }, 60_000);
 
 afterAll(async () => {
@@ -46,7 +48,7 @@ afterAll(async () => {
 describe("quiz attempts", () => {
   it("are recorded for every submission with per-question correctness", async () => {
     const { rows } = await as<{ score: number; passed: boolean; correct: boolean[] }>(
-      db, ana, "select score, passed, correct from public.quiz_attempts order by created_at",
+      db, ana, "select score, passed, correct from public.quiz_attempts where lesson_id = $1 order by created_at", [QUIZ],
     );
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ score: 75, passed: false });
@@ -75,7 +77,7 @@ describe("administrator results", () => {
     const { rows } = await as<{ slug: string; started: number; completed: number; with_access: number; lessons: number }>(
       db, reviewer, "select slug, started, completed, with_access, lessons from public.admin_learning_overview()",
     );
-    expect(rows).toContainEqual({ slug: "preparacao-para-o-trabalho-piloto", started: 2, completed: 1, with_access: 2, lessons: 3 });
+    expect(rows).toContainEqual({ slug: "preparacao-para-o-trabalho-piloto", started: 2, completed: 1, with_access: 2, lessons: 8 });
   });
 
   it("show where students stop and which questions they miss, without naming anyone", async () => {

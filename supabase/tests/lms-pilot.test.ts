@@ -5,6 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, createDb, expectDenied, signUp } from "./harness";
+import { completeModule2 } from "./lms-course-fixture";
 
 const SLUG = "preparacao-para-o-trabalho-piloto";
 const QUIZ = "a1f0c0de-0000-4000-8000-000000000203";
@@ -27,14 +28,14 @@ afterAll(async () => {
 });
 
 describe("pilot course", () => {
-  it("has one module with a reading, an exercise and an 8-question quiz", async () => {
+  it("has module 1 (reading, exercise, 8-question quiz) and module 2 (three readings, exercise, 10-question quiz)", async () => {
     const { rows } = await db.query<{ n: number }>("select count(*)::int n from public.quiz_questions where lesson_id = $1", [QUIZ]);
     expect(rows[0].n).toBe(8);
     const lessons = await db.query<{ lesson_type: string }>(
-      "select l.lesson_type from public.course_lessons l join public.course_modules m on m.id = l.module_id join public.courses c on c.id = m.course_id where c.slug = $1 order by l.position",
+      "select l.lesson_type from public.course_lessons l join public.course_modules m on m.id = l.module_id join public.courses c on c.id = m.course_id where c.slug = $1 order by m.position, l.position",
       [SLUG],
     );
-    expect(lessons.rows.map((r) => r.lesson_type)).toEqual(["text", "text", "quiz"]);
+    expect(lessons.rows.map((r) => r.lesson_type)).toEqual(["text", "text", "quiz", "text", "text", "text", "text", "quiz"]);
   });
 
   it("is invisible to students without the pilot code", async () => {
@@ -44,7 +45,7 @@ describe("pilot course", () => {
     expect(outline.rows[0].o).toBeNull();
   });
 
-  it("opens with the pilot code, in order, and needs 7 of 8 to pass", async () => {
+  it("opens with the pilot code, in order, and needs 7 of 8 to pass module 1", async () => {
     await as(db, tester, "select public.redeem_course_voucher('piloto-handson')");
     const { rows } = await as<{ slug: string; can_enter: boolean }>(db, tester, "select slug, can_enter from public.course_catalogue()");
     expect(rows).toEqual([{ slug: SLUG, can_enter: true }]);
@@ -59,7 +60,15 @@ describe("pilot course", () => {
     const pass = await as<{ r: { score: number; passed: boolean; course_completed: boolean } }>(
       db, tester, "select public.submit_quiz($1, $2::smallint[]) r", [QUIZ, ANSWERS],
     );
-    expect(pass.rows[0].r).toMatchObject({ score: 100, passed: true, course_completed: true });
+    expect(pass.rows[0].r).toMatchObject({ score: 100, passed: true, course_completed: false });
+  });
+
+  it("is completed only after module 2, whose quiz needs 8 of 10", async () => {
+    await expect(completeModule2(db, tester)).resolves.toMatchObject({ score: 100, passed: true, course_completed: true });
+    const { rows } = await as<{ badge_name: string; completed: boolean }>(
+      db, tester, "select badge_name, completed_at is not null completed from public.course_catalogue()",
+    );
+    expect(rows).toEqual([{ badge_name: "Preparação para o Trabalho", completed: true }]);
   });
 
   it("does not let another student into the course with someone else's progress", async () => {
