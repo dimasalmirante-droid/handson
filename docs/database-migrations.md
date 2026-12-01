@@ -72,6 +72,9 @@ The six existing migrations were applied in the SQL Editor, so production has no
 ### First run: staging
 Run **apply** on `staging` with `confirm` = `staging`. The staging database is empty, so every migration on `main` is applied and recorded.
 
+### Adding content to a course students have completed
+When a migration adds modules or lessons to a published course, it raises `courses.version` and moves completions of earlier versions from `course_completions` to `course_completion_history` (administrators only), as `20261201000100_lms_module_2_ai.sql` does. Lesson progress is never removed: students see the course as in progress and continue from the new content. Production `apply` of such a migration needs the owner's approval like any other.
+
 ### Every new migration
 1. Merge the migration pull request (the database files only; the application follows in its own pull request).
 2. **apply** on `staging`, then test.

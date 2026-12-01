@@ -21,7 +21,7 @@ test.describe("admin journey", () => {
     await pilot.click();
     await expect(page).toHaveURL(/\/admin\/learning\/[0-9a-f-]{36}/);
     await expect(page.getByRole("heading", { name: "Where students stop" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /^Quiz: (Caso prático: Amina e Délcio|Estudo de Caso e Avaliação)$/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Quiz: (Caso prático: Amina e Délcio|Estudo de Caso e Avaliação)$/ }).first()).toBeVisible();
   });
 
   test("course editor opens the pilot and suggests an address for a new course", async ({ page }) => {
@@ -34,7 +34,7 @@ test.describe("admin journey", () => {
     await expect(page.getByRole("cell", { name: "PILOTO-HANDSON" })).toBeVisible();
 
     // Opening a lesson shows the quiz editor with the pilot's questions. Nothing is saved.
-    await page.getByRole("link", { name: /Caso prático|Estudo de Caso/ }).click();
+    await page.getByRole("link", { name: /Caso prático|Estudo de Caso/ }).first().click();
     await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
     await expect(page.getByText("Question 8", { exact: true })).toBeVisible();
 
