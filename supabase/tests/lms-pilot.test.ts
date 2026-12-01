@@ -5,7 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, createDb, expectDenied, signUp } from "./harness";
-import { completeModule2 } from "./lms-course-fixture";
+import { completeModule2, completeRest } from "./lms-course-fixture";
 
 const SLUG = "preparacao-para-o-trabalho-piloto";
 const QUIZ = "a1f0c0de-0000-4000-8000-000000000203";
@@ -28,14 +28,18 @@ afterAll(async () => {
 });
 
 describe("pilot course", () => {
-  it("has module 1 (reading, exercise, 8-question quiz) and module 2 (three readings, exercise, 10-question quiz)", async () => {
+  it("has six modules: 1 with an 8-question quiz, 2 with three readings, 3 to 6 with a reading, an exercise and a quiz", async () => {
     const { rows } = await db.query<{ n: number }>("select count(*)::int n from public.quiz_questions where lesson_id = $1", [QUIZ]);
     expect(rows[0].n).toBe(8);
     const lessons = await db.query<{ lesson_type: string }>(
       "select l.lesson_type from public.course_lessons l join public.course_modules m on m.id = l.module_id join public.courses c on c.id = m.course_id where c.slug = $1 order by m.position, l.position",
       [SLUG],
     );
-    expect(lessons.rows.map((r) => r.lesson_type)).toEqual(["text", "text", "quiz", "text", "text", "text", "text", "quiz"]);
+    expect(lessons.rows.map((r) => r.lesson_type)).toEqual([
+      "text", "text", "quiz",
+      "text", "text", "text", "text", "quiz",
+      ...Array.from({ length: 4 }, () => ["text", "text", "quiz"]).flat(),
+    ]);
   });
 
   it("is invisible to students without the pilot code", async () => {
@@ -63,8 +67,9 @@ describe("pilot course", () => {
     expect(pass.rows[0].r).toMatchObject({ score: 100, passed: true, course_completed: false });
   });
 
-  it("is completed only after module 2, whose quiz needs 8 of 10", async () => {
-    await expect(completeModule2(db, tester)).resolves.toMatchObject({ score: 100, passed: true, course_completed: true });
+  it("is completed only after module 6", async () => {
+    await expect(completeModule2(db, tester)).resolves.toMatchObject({ score: 100, passed: true, course_completed: false });
+    await expect(completeRest(db, tester)).resolves.toMatchObject({ score: 100, passed: true, course_completed: true });
     const { rows } = await as<{ badge_name: string; completed: boolean }>(
       db, tester, "select badge_name, completed_at is not null completed from public.course_catalogue()",
     );
