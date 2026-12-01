@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/feedback";
 import { requireAdmin, roleAtLeast } from "@/lib/auth/admin";
 import { cn } from "@/lib/cn";
 import { createClient } from "@/lib/supabase/server";
+import { revokeCertificate } from "../actions";
 
 export const metadata: Metadata = { title: "Course results" };
 
@@ -50,6 +51,15 @@ export default async function CourseResultsPage({ params }: PageProps<"/admin/le
   if (!r) notFound();
 
   const quizzes = r.lessons.filter((l) => l.quiz);
+  const canRevoke = roleAtLeast(role, "admin");
+  const { data: certs, error: certError } = await supabase
+    .from("course_certificates")
+    .select("code, recipient_name, course_version, issued_at, revoked_at, revoked_reason")
+    .eq("course_id", course)
+    .order("issued_at", { ascending: false })
+    .limit(100);
+  if (certError) console.error("course certificates failed", certError.code, certError.message);
+  const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Maputo" });
 
   return (
     <div className="flex flex-col gap-6">
@@ -147,6 +157,34 @@ export default async function CourseResultsPage({ params }: PageProps<"/admin/le
           </Panel>
         );
       })}
+
+      <Panel title={`Certificates (${certs?.length ?? 0}${certs?.length === 100 ? "+" : ""})`}>
+        {!certs?.length ? (
+          <p className="text-[15px] text-ink-muted">No certificates issued yet. Students issue theirs when they download it after completing the course.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {certs.map((c) => (
+              <li key={c.code} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-semibold">{c.recipient_name}</p>
+                  <p className="text-sm text-ink-muted">
+                    <a href={`/certificados/${c.code}`} target="_blank" rel="noopener" className="font-mono text-indigo hover:underline">{c.code}</a>
+                    {` · version ${c.course_version} · issued ${fmt(c.issued_at)}`}
+                    {c.revoked_at ? ` · revoked ${fmt(c.revoked_at)}: ${c.revoked_reason ?? ""}` : ""}
+                  </p>
+                </div>
+                {canRevoke && !c.revoked_at && (
+                  <form action={revokeCertificate.bind(null, course, c.code)} className="flex gap-2">
+                    <label className="sr-only" htmlFor={`reason-${c.code}`}>Reason</label>
+                    <input id={`reason-${c.code}`} name="reason" required minLength={3} maxLength={500} placeholder="Reason" className="h-9 w-40 rounded-[var(--radius-sm)] border border-line bg-surface px-2 text-sm" />
+                    <button type="submit" className="h-9 rounded-[var(--radius-pill)] border border-danger px-3 text-sm font-semibold text-danger hover:bg-danger/10">Revoke</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

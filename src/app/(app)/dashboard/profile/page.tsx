@@ -29,6 +29,7 @@ import {
 } from "@/lib/data/student";
 import { PROFILE_SECTIONS, isProfileSection, profileEditHref, type ProfileSection } from "@/lib/dashboard/profile-sections";
 import { DOCUMENT_TYPE_LABELS, type DocumentType } from "@/lib/files";
+import { PageNotice } from "@/components/onboarding/notice";
 import {
   ACADEMIC_STATUS_LABELS,
   ARRANGEMENT_LABELS,
@@ -221,6 +222,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/dashboar
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
+      <PageNotice notice={sp.notice} />
       <section aria-labelledby="profile-name" className="rounded-[var(--radius-lg)] border border-line bg-surface-raised p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="size-20 shrink-0 overflow-hidden rounded-full bg-lime">

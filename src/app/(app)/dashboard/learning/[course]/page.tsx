@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
+import { PageNotice } from "@/components/onboarding/notice";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { requireStudent } from "@/lib/auth/session";
 import { getOutline } from "@/lib/data/learning";
@@ -20,9 +21,9 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/learnin
   return { title: outline?.title ?? t("Learning") };
 }
 
-export default async function CoursePage({ params }: PageProps<"/dashboard/learning/[course]">) {
+export default async function CoursePage({ params, searchParams }: PageProps<"/dashboard/learning/[course]">) {
   await requireStudent("/dashboard/learning");
-  const { course } = await params;
+  const [{ course }, sp] = await Promise.all([params, searchParams]);
   const outline = await getOutline(course);
   if (!outline) notFound();
   const [t, locale] = await Promise.all([getT(), getLocale()]);
@@ -36,6 +37,7 @@ export default async function CoursePage({ params }: PageProps<"/dashboard/learn
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
+      <PageNotice notice={sp.notice} />
       <Link href="/dashboard/learning" className="text-sm font-semibold text-indigo hover:underline">
         ← <T>{"All courses"}</T>
       </Link>
@@ -62,6 +64,8 @@ export default async function CoursePage({ params }: PageProps<"/dashboard/learn
           })}{" "}
           {t("The badge “{badge}” is now on your profile and CV.", { badge: outline.badge_name ?? outline.title })}{" "}
           <Link href={`${base}/completed`} className="font-semibold underline">{t("See your badge")}</Link>
+          {" · "}
+          <a href={`${base}/certificate?download=1`} className="font-semibold underline">{t("Download your certificate")}</a>
         </Alert>
       ) : !outline.can_enter ? (
         <Alert tone="info" title={outline.price_mzn > 0 ? t("This course costs {price} MZN", { price: outline.price_mzn.toLocaleString(LOCALE_TAGS[locale]) }) : t("This course is locked")}>
