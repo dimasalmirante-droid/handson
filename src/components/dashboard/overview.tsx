@@ -48,7 +48,19 @@ export function Overview({ profile, photoUrl, completion, education, documents, 
     <div className="flex max-w-3xl flex-col gap-5">
       {notice === "onboarding-complete" && (
         <Alert tone="success" title="Your profile is set up">
-          <T>{"You can keep improving it at any time. It stays private until you choose to share it."}</T>{" "}
+          {course && course.lessons_completed === 0 ? (
+            <>
+              <T>{"Next step: the free course below. It ends with a certificate you can show employers."}</T>{" "}
+              <Link href={`/dashboard/learning/${course.slug}`} className="font-semibold underline">
+                <T>{"Start the course"}</T>
+              </Link>
+              {" · "}
+            </>
+          ) : (
+            <>
+              <T>{"You can keep improving it at any time. It stays private until you choose to share it."}</T>{" "}
+            </>
+          )}
           <Link href="/dashboard/cv" className="font-semibold underline">
             <T>{"Download your Handson CV"}</T>
           </Link>

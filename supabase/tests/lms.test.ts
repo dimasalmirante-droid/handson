@@ -109,7 +109,8 @@ describe("catalogue and visibility", () => {
   it("shows published courses for all students, never drafts or restricted courses without access", async () => {
     const { rows } = await as<{ slug: string }>(db, amina, "select slug from public.course_catalogue()");
     const slugs = rows.map((r) => r.slug).sort();
-    expect(slugs).toEqual(["entrevista-avancada", "excel-avancado", "preparacao-para-o-trabalho"]);
+    // Includes Passaporte Profissional, open to all students since 20261202000100.
+    expect(slugs).toEqual(["entrevista-avancada", "excel-avancado", "preparacao-para-o-trabalho", "preparacao-para-o-trabalho-piloto"]);
 
     const direct = await as<{ slug: string }>(db, amina, "select slug from public.courses");
     expect(direct.rows.map((r) => r.slug)).not.toContain("rascunho");
