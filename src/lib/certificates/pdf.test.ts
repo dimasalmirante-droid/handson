@@ -6,7 +6,7 @@ import { certificateDate, certificateFileName, renderCertificatePdf } from "./pd
 const sample = {
   code: "HS-2026-000123",
   recipientName: "Amina José Macuácua",
-  courseTitle: "Preparação para o Trabalho",
+  courseTitle: "Passaporte Profissional",
   courseDetail: "6 módulos · cerca de 4 horas · inclui Inteligência Artificial no Contexto Profissional",
   issuedAt: new Date("2026-12-01T20:30:00Z"),
   verifyUrl: "https://app.handson.cloud/certificados/HS-2026-000123",

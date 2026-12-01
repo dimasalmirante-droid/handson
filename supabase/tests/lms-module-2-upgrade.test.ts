@@ -34,7 +34,7 @@ afterAll(async () => {
 describe("adding module 2 to a course already completed", () => {
   it("raises the course version and uses one badge for the whole course", async () => {
     const { rows } = await db.query<{ version: number; badge_name: string }>("select version, badge_name from public.courses where id = $1", [COURSE]);
-    expect(rows[0]).toEqual({ version: 3, badge_name: "Preparação para o Trabalho" });
+    expect(rows[0]).toEqual({ version: 3, badge_name: "Passaporte Profissional" });
   });
 
   it("moves the earlier completion to the history and keeps lesson progress", async () => {

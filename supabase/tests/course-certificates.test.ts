@@ -51,7 +51,7 @@ describe("course certificates", () => {
     const again = await as<{ r: Issued }>(db, amina, "select public.issue_course_certificate($1) r", [COURSE]);
     expect(first.rows[0].r).toMatchObject({
       recipient_name: "Amina José Macuácua",
-      course_title: "Preparação para o Trabalho",
+      course_title: "Passaporte Profissional",
       revoked: false,
     });
     expect(first.rows[0].r.code).toMatch(/^HS-\d{4}-\d{6}$/);
@@ -65,7 +65,7 @@ describe("course certificates", () => {
     expect(rows[0].v).toEqual({
       code,
       recipient_name: "Amina José Macuácua",
-      course_title: "Preparação para o Trabalho",
+      course_title: "Passaporte Profissional",
       issued_at: expect.any(String),
       status: "valid",
     });
