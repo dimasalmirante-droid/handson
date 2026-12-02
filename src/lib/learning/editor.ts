@@ -4,6 +4,7 @@
  * database refusals.
  */
 import { z } from "zod";
+import { youtubeId } from "./youtube";
 
 export const COURSE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const LESSON_TYPES = ["video", "text", "quiz", "file", "link"] as const;
@@ -68,7 +69,8 @@ export const lessonSchema = z
     isPreview: z.boolean(),
   })
   .superRefine((l, ctx) => {
-    if (l.videoUrl && !youtube.test(l.videoUrl)) ctx.addIssue({ code: "custom", path: ["videoUrl"], message: "Use a YouTube link starting with https://." });
+    if (l.videoUrl && (!youtube.test(l.videoUrl) || !youtubeId(l.videoUrl)))
+      ctx.addIssue({ code: "custom", path: ["videoUrl"], message: "Use a YouTube video link, e.g. https://www.youtube.com/watch?v=…" });
     if (l.type === "video" && !l.videoUrl) ctx.addIssue({ code: "custom", path: ["videoUrl"], message: "A video lesson needs a YouTube link." });
     if (l.type === "text" && !l.body) ctx.addIssue({ code: "custom", path: ["body"], message: "A text lesson needs its text." });
     if (l.linkUrl && !/^https:\/\//.test(l.linkUrl)) ctx.addIssue({ code: "custom", path: ["linkUrl"], message: "Use a link starting with https://." });

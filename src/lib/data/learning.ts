@@ -34,6 +34,23 @@ export const getOutline = cache(async (slug: string): Promise<CourseOutline | nu
 });
 
 /** Lesson content; null when Row Level Security does not let the student open it. */
+/** The signed-in student's viewing record for a video lesson (seconds played, duration, playback failure). */
+export const getVideoView = cache(async (userId: string, lessonId: string): Promise<{ watched: string; duration_seconds: number | null; unavailable: boolean } | null> => {
+  if (!isUuid(lessonId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lesson_video_views")
+    .select("watched, duration_seconds, unavailable_at")
+    .eq("user_id", userId)
+    .eq("lesson_id", lessonId)
+    .maybeSingle();
+  if (error) {
+    console.error("lesson_video_views read failed", error.code, error.message);
+    return null;
+  }
+  return data ? { watched: data.watched, duration_seconds: data.duration_seconds, unavailable: data.unavailable_at !== null } : null;
+});
+
 export const getLesson = cache(async (id: string): Promise<Lesson | null> => {
   if (!isUuid(id)) return null;
   const supabase = await createClient();
