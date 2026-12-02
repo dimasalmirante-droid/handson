@@ -23,6 +23,7 @@ function refusal(error: { code?: string; message: string }, action: string): str
   if (error.message.includes("previous modules")) return "Complete the previous modules first.";
   if (error.message.includes("No access")) return "You do not have access to this course.";
   if (error.message.includes("Answer every question")) return "Answer every question.";
+  if (error.message.includes("Watch the video to the end")) return "Watch at least 90% of the video to complete this lesson.";
   console.error(`${action} failed`, error.code, error.message);
   return "Something went wrong. Please try again.";
 }
@@ -41,6 +42,35 @@ export async function completeLesson(lessonId: string, courseSlug: string): Prom
   if (error) return { ok: false, error: refusal(error, "complete_lesson") };
   refresh(courseSlug);
   return { ok: true, data: { courseCompleted: data === true } };
+}
+
+export type VideoView = { watched: string; percent: number; can_complete: boolean };
+
+/**
+ * Save the seconds of a video lesson played in this session ("0"/"1" per
+ * second). The server merges them with earlier sessions and returns the total.
+ */
+export async function recordVideoView(lessonId: string, watched: string, duration: number): Promise<LearningResult<VideoView>> {
+  await requireStudent("/dashboard/learning");
+  const d = Math.round(duration);
+  if (!uuid.safeParse(lessonId).success || !/^[01]{0,3600}$/.test(watched) || !(d >= 1 && d <= 3600)) {
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_video_view", { p_lesson: lessonId, p_watched: watched, p_duration: d });
+  if (error) return { ok: false, error: refusal(error, "record_video_view") };
+  const v = data as VideoView;
+  return { ok: true, data: { watched: v.watched, percent: v.percent, can_complete: v.can_complete } };
+}
+
+/** The video could not be played; the student may complete the lesson by reading it. */
+export async function markVideoUnavailable(lessonId: string): Promise<LearningResult> {
+  await requireStudent("/dashboard/learning");
+  if (!uuid.safeParse(lessonId).success) return { ok: false, error: "Something went wrong. Please try again." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_video_unavailable", { p_lesson: lessonId });
+  if (error) return { ok: false, error: refusal(error, "mark_video_unavailable") };
+  return { ok: true };
 }
 
 /** Grade a quiz on the server. answers[i] = zero-based option chosen for question i. */

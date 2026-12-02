@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
 import { courseSchema, grantSchema, lessonSchema, moduleSchema, publishProblems, quizSchema, voucherSchema, type EditorLessonType } from "@/lib/learning/editor";
 import { createClient } from "@/lib/supabase/server";
+import { checkEmbeddable, youtubeId } from "@/lib/learning/youtube";
 
 /**
  * Course editor actions. Every action requires the admin role (checked here and
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
  * Deleting anything students have progress on is refused: archive instead.
  */
 
-export type EditorResult = { ok: boolean; message: string; fields?: Record<string, string> };
+export type EditorResult = { ok: boolean; message: string; warning?: string; fields?: Record<string, string> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
@@ -316,20 +317,31 @@ export async function saveLesson(lessonId: string, _prev: EditorResult | null, f
   if (!parsed.success) return issues(parsed.error);
   const l = parsed.data;
   if (l.type === "file") return bad("File lessons are not available in the editor yet.");
+  // Pasting a YouTube link into a reading lesson makes it a video lesson.
+  const type = l.type === "text" && l.videoUrl ? "video" : l.type;
+  const videoUrl = type === "video" ? l.videoUrl : null;
   const supabase = await createClient();
   const courseId = await courseOfLesson(supabase, lessonId);
   if (!courseId) return bad("Lesson not found.");
   const { error } = await supabase
     .from("course_lessons")
     .update({
-      title: l.title, lesson_type: l.type, video_url: l.videoUrl, body: l.body, link_url: l.linkUrl,
+      title: l.title, lesson_type: type, video_url: videoUrl, body: l.body, link_url: l.linkUrl,
       duration_minutes: l.durationMinutes, is_preview: l.isPreview,
     })
     .eq("id", lessonId);
   if (error) return failed(error, "The lesson could not be saved.");
-  await audit(supabase, "course_lesson.update", "course_lessons", lessonId, { type: l.type });
+  await audit(supabase, "course_lesson.update", "course_lessons", lessonId, { type });
   refresh(courseId);
-  return { ok: true, message: "Saved." };
+  const id = youtubeId(videoUrl);
+  const check = id ? await checkEmbeddable(id) : "ok";
+  const warning =
+    check === "blocked"
+      ? "Saved, but YouTube does not allow this video to be embedded. In YouTube Studio, open the video, then Details → Show more → tick “Allow embedding”."
+      : check === "missing"
+        ? "Saved, but YouTube did not find this video. Check the link, and that the video is Unlisted or Public (not Private)."
+        : undefined;
+  return { ok: true, message: type === "video" && l.type === "text" ? "Saved as a video lesson." : "Saved.", warning };
 }
 
 export async function moveLesson(lessonId: string, direction: "up" | "down"): Promise<EditorResult> {

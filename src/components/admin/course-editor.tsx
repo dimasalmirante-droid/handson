@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition, type ChangeEvent } from "react";
+import { useActionState, useRef, useState, useTransition, type ChangeEvent } from "react";
 import {
   addLesson,
   addModule,
@@ -25,10 +25,16 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Checkbox, Field, Input, Select, Textarea, describedBy } from "@/components/ui/field";
 import { suggestCourseSlug, type EditorLessonType } from "@/lib/learning/editor";
+import { SECTION_TEMPLATE } from "@/lib/learning/sections";
 
 function Result({ state }: { state: EditorResult | null }) {
   if (!state || !state.message) return null;
-  return <Alert tone={state.ok ? "success" : "danger"}>{state.message}</Alert>;
+  return (
+    <>
+      <Alert tone={state.ok ? "success" : "danger"}>{state.message}</Alert>
+      {state.warning && <Alert tone="warning">{state.warning}</Alert>}
+    </>
+  );
 }
 
 /** A button for a one-off action. With `confirm`, the first click asks and the second acts (no browser dialog). */
@@ -318,6 +324,7 @@ const TYPE_LABEL: Record<EditorLessonType, string> = {
 export function LessonForm({ lessonId, initial }: { lessonId: string; initial: LessonValues }) {
   const [state, action, pending] = useActionState(saveLesson.bind(null, lessonId), null);
   const [type, setType] = useState<EditorLessonType>(initial.type);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const f = state?.fields ?? {};
 
   return (
@@ -336,10 +343,38 @@ export function LessonForm({ lessonId, initial }: { lessonId: string; initial: L
           <Input id="lesson-duration" name="durationMinutes" type="number" min={1} max={600} defaultValue={initial.durationMinutes} />
         </Field>
       </div>
-      {type === "video" && (
-        <Field id="lesson-video" label="YouTube link" required error={f.videoUrl} hint="Students watch it embedded, without YouTube tracking cookies.">
-          <Input id="lesson-video" name="videoUrl" type="url" required placeholder="https://www.youtube.com/watch?v=…" defaultValue={initial.videoUrl} />
-        </Field>
+      {(type === "video" || type === "text") && (
+        <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+          <Field
+            id="lesson-video"
+            label="YouTube link"
+            required={type === "video"}
+            error={f.videoUrl}
+            hint="Paste a link and the lesson becomes a video lesson. Students must watch 90% of the video to complete it."
+          >
+            <Input
+              id="lesson-video"
+              name="videoUrl"
+              type="url"
+              required={type === "video"}
+              placeholder="https://www.youtube.com/watch?v=…"
+              defaultValue={initial.videoUrl}
+              onChange={(e) => {
+                const v = e.currentTarget.value.trim();
+                if (v && type === "text") setType("video");
+                if (!v && type === "video") setType("text");
+              }}
+            />
+          </Field>
+          <div className="rounded-[14px] border border-line bg-surface p-4 text-sm">
+            <p className="font-semibold">Before you paste, in YouTube Studio:</p>
+            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-muted">
+              <li>Visibility: <strong className="text-ink">Unlisted</strong></li>
+              <li>Details → Show more: <strong className="text-ink">Allow embedding</strong> ticked</li>
+              <li>Optional: chapters in the description (0:00 Introdução, 1:20 …)</li>
+            </ul>
+          </div>
+        </div>
       )}
       {type === "link" && (
         <Field id="lesson-link" label="Link" required error={f.linkUrl}>
@@ -348,13 +383,43 @@ export function LessonForm({ lessonId, initial }: { lessonId: string; initial: L
       )}
       <Field
         id="lesson-body"
-        label={type === "text" ? "Text" : type === "quiz" ? "Introduction (optional)" : "Notes for students (optional)"}
+        label={type === "text" ? "Text" : type === "video" ? "Lesson text" : type === "quiz" ? "Introduction (optional)" : "Notes for students (optional)"}
         required={type === "text"}
         error={f.body}
-        hint="Paragraphs are separated by a blank line. Start a line with “### ” for a heading, “- ” or “1. ” for a list item, and wrap **bold** text in two asterisks."
+        hint={
+          type === "video"
+            ? "Shown under the video. Use the template headings for Key points, To use (copyable prompts), The idea to keep, and the full lesson (collapsed). Headings are optional."
+            : "Paragraphs are separated by a blank line. Start a line with “### ” for a heading, “- ” or “1. ” for a list item, “> ” for a quote, and wrap **bold** text in two asterisks."
+        }
       >
-        <Textarea id="lesson-body" name="body" className="min-h-72 font-mono text-[14px]" maxLength={20000} required={type === "text"} defaultValue={initial.body} />
+        <Textarea
+          id="lesson-body"
+          name="body"
+          ref={bodyRef}
+          className="min-h-72 font-mono text-[14px]"
+          maxLength={20000}
+          required={type === "text"}
+          defaultValue={initial.body}
+        />
       </Field>
+      {type === "video" && (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              const el = bodyRef.current;
+              if (!el) return;
+              el.value = el.value.trim() ? `${SECTION_TEMPLATE}\n${el.value.trim()}\n` : SECTION_TEMPLATE;
+              el.focus();
+            }}
+          >
+            Inserir modelo
+          </Button>
+          <p className="mt-1 text-sm text-ink-muted">Adds the section headings at the top. Existing text moves under “Lição completa”.</p>
+        </div>
+      )}
       <Checkbox id="lesson-preview" name="isPreview" defaultChecked={initial.isPreview} label="Free preview: students without access can open this lesson" />
       <div className="flex justify-end">
         <Button type="submit" loading={pending}>Save lesson</Button>

@@ -181,7 +181,9 @@ describe("progress, quizzes and completion", () => {
     expect(rows[0].price_mzn).toBe(500);
   });
 
-  it("completes a video lesson but refuses to complete a quiz without passing it", async () => {
+  it("completes a video lesson once watched, but refuses to complete a quiz without passing it", async () => {
+    // Video lessons need 90% watched since 20261202000200 (see lms-video-viewing.test.ts).
+    await as(db, amina, "select public.record_video_view($1, $2, 60)", [freeVideo, "1".repeat(60)]);
     await as(db, amina, "select public.complete_lesson($1)", [freeVideo]);
     await expectDenied(db, amina, "select public.complete_lesson($1)", [freeQuiz], /passing/);
   });
