@@ -1,6 +1,6 @@
 /**
  * Passaporte Profissional (from the pilot course, migration 20261123000200):
- * open to all students since 20261202000100; the pilot code still works.
+ * open to all students since 20261202000300; the pilot code still works.
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -42,7 +42,7 @@ describe("pilot course", () => {
     ]);
   });
 
-  it("is open to every student without a code (20261202000100)", async () => {
+  it("is open to every student without a code (20261202000300)", async () => {
     const { rows } = await as<{ slug: string; can_enter: boolean; has_access: boolean }>(db, other, "select slug, can_enter, has_access from public.course_catalogue()");
     expect(rows).toEqual([{ slug: SLUG, can_enter: true, has_access: true }]);
     const outline = await as<{ o: { title: string } | null }>(db, other, "select public.course_outline($1) o", [SLUG]);
