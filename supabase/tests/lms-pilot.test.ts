@@ -1,10 +1,10 @@
 /**
- * Pilot course (migration 20261123000200): restricted, opened only by the
- * pilot code, and its quiz needs 7 of 8 to pass.
+ * Passaporte Profissional (from the pilot course, migration 20261123000200):
+ * open to all students since 20261202000300; the pilot code still works.
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { as, createDb, expectDenied, signUp } from "./harness";
+import { as, createDb, signUp } from "./harness";
 import { completeModule2, completeRest } from "./lms-course-fixture";
 
 const SLUG = "preparacao-para-o-trabalho-piloto";
@@ -42,11 +42,11 @@ describe("pilot course", () => {
     ]);
   });
 
-  it("is invisible to students without the pilot code", async () => {
-    const { rows } = await as(db, other, "select * from public.course_catalogue()");
-    expect(rows).toHaveLength(0);
-    const outline = await as<{ o: unknown }>(db, other, "select public.course_outline($1) o", [SLUG]);
-    expect(outline.rows[0].o).toBeNull();
+  it("is open to every student without a code (20261202000300)", async () => {
+    const { rows } = await as<{ slug: string; can_enter: boolean; has_access: boolean }>(db, other, "select slug, can_enter, has_access from public.course_catalogue()");
+    expect(rows).toEqual([{ slug: SLUG, can_enter: true, has_access: true }]);
+    const outline = await as<{ o: { title: string } | null }>(db, other, "select public.course_outline($1) o", [SLUG]);
+    expect(outline.rows[0].o?.title).toBe("Passaporte Profissional");
   });
 
   it("opens with the pilot code, in order, and needs 7 of 8 to pass module 1", async () => {
@@ -76,7 +76,11 @@ describe("pilot course", () => {
     expect(rows).toEqual([{ badge_name: "Passaporte Profissional", completed: true }]);
   });
 
-  it("does not let another student into the course with someone else's progress", async () => {
-    await expectDenied(db, other, "select public.complete_lesson($1)", [READING], /No access/);
+  it("keeps each student's progress separate", async () => {
+    await as(db, other, "select public.complete_lesson($1)", [READING]);
+    const { rows } = await as<{ lessons_completed: number }>(db, other, "select lessons_completed from public.course_catalogue()");
+    expect(rows[0].lessons_completed).toBe(1);
+    const mine = await as<{ lessons_completed: number }>(db, tester, "select lessons_completed from public.course_catalogue()");
+    expect(mine.rows[0].lessons_completed).toBe(20);
   });
 });
