@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { CompleteButton } from "@/components/learning/complete-button";
 import { LessonBody } from "@/components/learning/lesson-body";
 import { Quiz } from "@/components/learning/quiz";
+import { VideoLesson } from "@/components/learning/video-lesson";
 import { ButtonLink } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { requireStudent } from "@/lib/auth/session";
-import { getLesson, getOutline, getQuiz } from "@/lib/data/learning";
-import { youtubeEmbedUrl } from "@/lib/learning/youtube";
+import { getLesson, getOutline, getQuiz, getVideoView } from "@/lib/data/learning";
+import { splitSections } from "@/lib/learning/sections";
+import { youtubeEmbedUrl, youtubeId } from "@/lib/learning/youtube";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 
@@ -21,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/learnin
 }
 
 export default async function LessonPage({ params }: PageProps<"/dashboard/learning/[course]/[lesson]">) {
-  await requireStudent("/dashboard/learning");
+  const user = await requireStudent("/dashboard/learning");
   const { course, lesson: lessonId } = await params;
   const [outline, lesson] = await Promise.all([getOutline(course), getLesson(lessonId)]);
   if (!outline || !lesson) notFound();
@@ -40,6 +42,10 @@ export default async function LessonPage({ params }: PageProps<"/dashboard/learn
   const canProgress = outline.can_enter && here.module.open;
   const embed = lesson.lesson_type === "video" ? youtubeEmbedUrl(lesson.video_url) : null;
   const questions = lesson.lesson_type === "quiz" ? await getQuiz(lesson.id) : [];
+  // Students who can progress get the tracked player; previews keep the plain embed.
+  const videoId = lesson.lesson_type === "video" && canProgress ? youtubeId(lesson.video_url) : null;
+  const view = videoId ? await getVideoView(user.id, lesson.id) : null;
+  const sections = videoId ? splitSections(lesson.body) : null;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -55,7 +61,43 @@ export default async function LessonPage({ params }: PageProps<"/dashboard/learn
         <p className="mt-1 text-sm text-ink-muted">{t("Lesson {n} of {total}", { n: index + 1, total: flat.length })}</p>
       </header>
 
-      {embed && (
+      {sections && videoId ? (
+        <VideoLesson
+          lessonId={lesson.id}
+          courseSlug={outline.slug}
+          videoId={videoId}
+          title={lesson.title}
+          initial={{ watched: view?.watched ?? "", duration: view?.duration_seconds ?? null, unavailable: view?.unavailable ?? false }}
+          completed={here.completed}
+          nextHref={nextHref}
+          completedHref={completedHref}
+          sections={
+            sections.keyPoints || sections.toUse || sections.idea ? (
+              <div className="flex flex-col gap-4">
+                {sections.keyPoints && (
+                  <section className="rounded-[var(--radius-lg)] border border-line bg-surface-raised p-5 sm:p-6">
+                    <h2 className="mb-3 text-lg"><T>{"Key points"}</T></h2>
+                    <LessonBody source={sections.keyPoints} />
+                  </section>
+                )}
+                {sections.toUse && (
+                  <section className="rounded-[var(--radius-lg)] border border-line bg-surface-raised p-5 sm:p-6">
+                    <h2 className="mb-3 text-lg"><T>{"To use"}</T></h2>
+                    <LessonBody source={sections.toUse} copyQuotes />
+                  </section>
+                )}
+                {sections.idea && (
+                  <section className="rounded-[var(--radius-lg)] bg-lime p-5 sm:p-6">
+                    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide"><T>{"The idea to keep"}</T></h2>
+                    <LessonBody source={sections.idea} />
+                  </section>
+                )}
+              </div>
+            ) : null
+          }
+          fullText={sections.full ? <LessonBody source={sections.full} copyQuotes /> : null}
+        />
+      ) : embed && (
         <div className="aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] bg-ink">
           <iframe
             src={embed}
@@ -70,7 +112,7 @@ export default async function LessonPage({ params }: PageProps<"/dashboard/learn
       )}
       {lesson.lesson_type === "video" && !embed && <Alert tone="warning"><T>{"This video is not available right now."}</T></Alert>}
 
-      {lesson.body && (
+      {lesson.body && !videoId && (
         <section aria-label={t("Summary")} className="rounded-[var(--radius-lg)] border border-line bg-surface-raised p-5 sm:p-6">
           {lesson.lesson_type === "video" && <h2 className="mb-3 text-lg"><T>{"Summary"}</T></h2>}
           <LessonBody source={lesson.body} />
@@ -112,7 +154,7 @@ export default async function LessonPage({ params }: PageProps<"/dashboard/learn
             <p className="text-[15px] text-success">✓ <T>{"Completed"}</T></p>
             <ButtonLink href={nextHref} variant="secondary">{next ? t("Next lesson") : outline.completed_at ? t("See your badge") : t("Back to the course")}</ButtonLink>
           </div>
-        ) : (
+        ) : videoId ? null : (
           <CompleteButton lessonId={lesson.id} courseSlug={outline.slug} nextHref={nextHref} completedHref={completedHref} />
         )
       ) : (

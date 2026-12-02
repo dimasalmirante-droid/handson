@@ -51,6 +51,10 @@ export default async function CourseResultsPage({ params }: PageProps<"/admin/le
   if (!r) notFound();
 
   const quizzes = r.lessons.filter((l) => l.quiz);
+  const { data: viewing, error: viewError } = await supabase.rpc("admin_video_viewing", { p_course: course });
+  if (viewError) console.error("admin_video_viewing failed", viewError.code, viewError.message);
+  type Viewing = { lesson_id: string; viewers: number; reached: number };
+  const views = new Map(((viewing ?? []) as Viewing[]).map((v) => [v.lesson_id, v]));
   const canRevoke = roleAtLeast(role, "admin");
   const { data: certs, error: certError } = await supabase
     .from("course_certificates")
@@ -73,20 +77,25 @@ export default async function CourseResultsPage({ params }: PageProps<"/admin/le
       />
 
       <Panel title="Where students stop">
-        <p className="mb-4 text-[15px] text-ink-muted">Students who opened each lesson and how many finished it, in course order.</p>
+        <p className="mb-4 text-[15px] text-ink-muted">
+          Students who opened each lesson and how many finished it, in course order. For videos, “Watched 90%” is the share of students who played the video
+          and reached 90% of it.
+        </p>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[620px] text-[15px]">
+          <table className="w-full min-w-[720px] text-[15px]">
             <thead>
               <tr className="border-b border-line text-left text-sm text-ink-muted">
                 <th scope="col" className="py-2 pr-4 font-medium">Lesson</th>
                 <th scope="col" className="py-2 pr-4 text-right font-medium">Started</th>
                 <th scope="col" className="py-2 pr-4 text-right font-medium">Completed</th>
-                <th scope="col" className="py-2 font-medium">Of course starters</th>
+                <th scope="col" className="py-2 pr-4 font-medium">Of course starters</th>
+                <th scope="col" className="py-2 text-right font-medium">Watched 90%</th>
               </tr>
             </thead>
             <tbody>
               {r.lessons.map((l) => {
                 const share = r.started ? Math.round((100 * l.completed) / r.started) : 0;
+                const v = views.get(l.id);
                 return (
                   <tr key={l.id} className="border-b border-line last:border-0">
                     <td className="py-2.5 pr-4">
@@ -95,11 +104,14 @@ export default async function CourseResultsPage({ params }: PageProps<"/admin/le
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums">{l.started}</td>
                     <td className="py-2.5 pr-4 text-right tabular-nums">{l.completed}</td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 pr-4">
                       <div className="flex items-center gap-3">
                         <Bar value={share} />
                         <span className="text-sm tabular-nums text-ink-muted">{r.started ? `${share}%` : "–"}</span>
                       </div>
+                    </td>
+                    <td className="py-2.5 text-right text-sm tabular-nums">
+                      {l.type !== "video" ? "" : v?.viewers ? `${Math.round((100 * v.reached) / v.viewers)}% of ${v.viewers}` : "–"}
                     </td>
                   </tr>
                 );
